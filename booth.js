@@ -23,7 +23,9 @@ const S = [
 ];
 const SK = [['كريمي', '#F6F1E4'], ['خزامي', '#CFC2EE'], ['سماوي', '#A9DDF3'], ['وردي', '#FFC4D6']];
 
-const R = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' });
+// a device without 3D graphics gets the still picture and a way to the plan, not an endless loader
+function no3D() { const l = $('load'); if (!l) return; l.style.background = 'linear-gradient(#ffffffd9, #ffffff26 45%), url(img/hero.jpg) center / cover'; l.style.placeContent = 'start center'; l.style.paddingTop = '90px'; l.innerHTML = '<span style="max-width:32ch;margin:auto">هذا الجهاز ما يشغّل العرض ثلاثي الأبعاد. صور البوث والمخطط كاملة تحت.</span><button class="b" style="margin:auto">شوف الصور</button>'; l.querySelector('button').onclick = () => $('gal').scrollIntoView({ behavior: 'smooth' }); $('joy').style.display = 'none'; $('top').style.zIndex = 2; $('tour').style.display = $('bex').style.display = 'none'; }
+let R; try { R = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' }); } catch (e) { no3D(); throw e; }
 R.toneMapping = THREE.NeutralToneMapping; R.toneMappingExposure = 1;
 const scene = new THREE.Scene(); scene.background = new THREE.Color('#E9E4F4');
 const pm = new THREE.PMREMGenerator(R); scene.environment = pm.fromScene(new RoomEnvironment(), .04).texture;
@@ -229,5 +231,5 @@ function loop(t) {
   if (dirty > 0) { dirty--; apply(); R.render(scene, cam); }
 }
 const LMSCALE = 2.2;
-main().catch(e => { console.error(e); $('lt').textContent = 'ما قدرنا نفتح النموذج على هذا الجهاز. الصور والمخطط تحت.'; });
+main().catch(e => { console.error(e); no3D(); });
 window.__b = { go, S, set(p, t) { fly = null; mode = 'walk'; pos.set(...p);[yaw, pitch] = look(pos, new THREE.Vector3(...t)); dirty = 3; }, info: () => R.info.render };
