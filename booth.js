@@ -1,6 +1,7 @@
 // بوث سليم وجميلة: walk-through viewer. Model is in metres, y up, visitors arrive from +z.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 const $ = i => document.getElementById(i), cv = $('cv'), stage = $('stage');
 const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -8,17 +9,17 @@ const YT = 'https://youtu.be/';
 
 // p: standing point [x,y,z], t: looking at. orbit: turn around t instead of standing
 const S = [
-  { n: 'الواجهة', p: [-4.6, 1.75, 9.9], m: [-2.6, 1.75, 14.6], t: [-.1, 1.8, 2.6], d: 'ثلاث بوابات على ثلاث جهات. الرئيسية بشعار سليم وجميلة، وعلى يسارها بوابة جوجو، وعلى يمينها بوابة الذكريات والعجلة.', k: 'لون الجدار الخارجي يتبدل حسب الفعالية:', sw: 1 },
+  { n: 'الواجهة', p: [-4.6, 1.75, 9.9], m: [-2.6, 1.75, 14.6], t: [-.1, 1.8, 2.6], d: 'ثلاث بوابات على ثلاث جهات. الرئيسية بشعار سليم وجميلة، وعلى يسارها بوابة غلاف المجلة وضيفتهم جوجو، وعلى يمينها بوابة «ضحكات من قلب مكة» والعجلة.', k: 'لون الجدار الخارجي يتبدل حسب الفعالية:', sw: 1 },
   { n: 'المدخل', p: [-.2, 1.6, 3.45], m: [0, 1.65, 4.7], t: [.05, 1.3, -2.6], d: 'من كل بوابة خط بلونها على الأرض. الثلاثة يلتقون حول مجسم مكة، وبعدها يمشون سوا للشاشة.', k: 'فتحة 2.7 م ومنحدر للعربات والكراسي المتحركة.' },
-  { n: 'بوابة جوجو', p: [-9.5, 1.75, 3.3], m: [-12, 1.75, 3.5], t: [-4.6, 1.65, -.25], d: 'مدخل باسم جوجو، سفيرة التحول الحضري، بلونها الأخضر واسمها المكتوب من دليلها الرسمي.', k: 'شعار الأمانة على يسار شعار الوزارة وبينهم فاصل، حسب الدليل.' },
-  { n: 'قصة جوجو', p: [-1.75, 1.5, -.3], m: [-1.3, 1.5, -.5], t: [-3.35, 1.4, -2.45], d: 'سليم وجميلة جابوا معهم جوجو. القصة على الجدار بثلاث محطات، وقدامها الثلاثة سوا للتصوير، والطفل يعلّق وعده لحدائقنا على الجدار الأخضر.', k: 'شوف جوجو في الحلقة:', eps: [['EfpxgFAkTAg', 'متحف برج الساعة'], ['JAIxJnIxQSg', 'طريق مكة']] },
-  { n: 'الشاشة', p: [0, 1.5, -.35], m: [0, 1.55, .35], t: [0, 1.45, -3.3], d: 'شاشة طولية وحدة في وسط الجدار، 1.5 × 2.5 م، وجهها بمستوى الخشب بدون أي بروز. تعرض حلقات سليم وجميلة وجوجو بالتناوب.', k: 'شغّل الحلقات:', eps: [['_ApTCH6rd8g', 'الحلقة 1'], ['3MtMfr4FLV8', 'الحلقة 2'], ['MG1qwf3vA-U', 'الحلقة 3']] },
-  { n: 'الأرقام', p: [1.8, 1.5, -.85], m: [1.1, 1.5, -.45], t: [3.75, 1.62, -3.1], d: 'لوحة أرقام متغيرة: كل رقم بطاقة ممغنطة تتبدل باليد، والكرات في الأنابيب تزيد مع الإنجاز.', k: 'عدّلها هنا قبل كل فعالية وشوف الجدار يتغير.', nums: 1 },
-  { n: 'الذكريات', p: [2.15, 1.5, -1.35], m: [1.3, 1.5, -1.1], t: [4.3, 1.5, -1.62], d: 'صور المدارس والفعاليات على سكك مستقيمة ممغنطة، وتزيد بعد كل فعالية.', k: 'صور حقيقية من موقعكم. التبديل باليد بدون فني.' },
-  { n: 'بوابة الذكريات', p: [9.5, 1.75, 3.6], m: [12, 1.75, 3.6], t: [4.6, 1.65, -.3], d: 'المدخل الثالث يفتح مباشرة على جدار الذكريات، وجنبه سليم وجميلة يلعبون مع الأطفال بالعجلة.', k: 'من هنا يدخل اللي لعب بالعجلة ويكمل الجولة.' },
-  { n: 'المجلات والمدارس', p: [1.35, 1.5, 1.35], m: [1.35, 1.5, .4], t: [3.3, 1.42, 3.1], d: 'رف مفتوح للمجلات وجوجو تقرأ جنبه، ولوحة باسم كل مدرسة شاركت في الحكاية.', k: '12 مدرسة من موقع المبادرة. اللوحات تنضاف وتتبدل.' },
-  { n: 'ركن الهدايا', p: [-1.45, 1.55, .95], m: [-1.35, 1.5, .1], t: [-3.35, 1.3, 3.05], d: 'كاونتر بارتفاعين للتسليم، ووراه هدايا سليم وجميلة ومعها حقيبة ودفتر من منتجات جوجو في دليلها.', k: 'باركود الحكاية والأنشودة والقناة على الجدار.' },
-  { n: 'المجسم', p: [-.3, 1.72, 2.75], m: [0, 2.15, 2.75], t: [0, .62, .52], d: 'سليم وجميلة في أرجاء مكة، ولهم مجسمات صغيرة في كل مكان. وفيه قطعتين فاضيتين لأي مكان جديد.', k: 'قرّب على مكان:', model: 1 },
+  { n: 'بوابة الضيفة', p: [-9.5, 1.75, 3.3], m: [-12, 1.75, 3.5], t: [-4.6, 1.65, -.25], d: 'كأنك تدخل جوا المجلة. البوابة بسماء الغلاف وشعار سليم وجميلة ومعهم ضيفتهم جوجو، وجنبها العدد الثاني بحجم كبير.', k: 'الغلاف صندوق مضيء، ويتبدل مع كل عدد جديد.' },
+  { n: 'رحلة جوجو', p: [-1.5, 1.6, .05], m: [-1.0, 1.6, .1], t: [-3.55, 1.52, -2.3], d: 'جوجو ضيفة عند سليم وجميلة. شريط برتقالي يمشي بالزائر على ثلاث محطات: مسار مكة، ومتحف برج الساعة، وحدائق مكة. والمحطة الرابعة عنده: يكتب وعده ويعلّقه.', k: 'شوف المحطات في الحلقات:', eps: [['JAIxJnIxQSg', 'مسار مكة'], ['EfpxgFAkTAg', 'متحف برج الساعة']] },
+  { n: 'الشاشة', p: [0, 1.55, .3], m: [0, 1.8, 2.1], t: [0, 1.5, -3.3], d: 'شاشة وحدة كبيرة بالعرض، 3.5 × 2 م، ووجهها بمستوى الجدار. وراها جدار «غروب مكة»: طبقات جبال تنور حوافها، وبيوت مكية بالرواشين.', k: 'شغّل الحلقات، أو المس الشاشة تتبدل:', eps: [['_ApTCH6rd8g', 'الحلقة 1'], ['3MtMfr4FLV8', 'الحلقة 2'], ['MG1qwf3vA-U', 'الحلقة 3']] },
+  { n: 'الأرقام', p: [1.8, 1.5, -.85], m: [1.1, 1.5, -.45], t: [3.75, 1.62, -3.1], d: 'لوحة أرقام متغيرة: كل رقم بطاقة ممغنطة كبيرة تتبدل باليد في ثواني.', k: 'عدّلها هنا قبل كل فعالية وشوف الجدار يتغير.', nums: 1 },
+  { n: 'ضحكات مكة', p: [2.15, 1.5, -1.35], m: [1.3, 1.5, -1.1], t: [4.3, 1.5, -1.62], d: '«ضحكات من قلب مكة»: صور المدارس والفعاليات على سكك مستقيمة ممغنطة.', k: 'صور حقيقية من موقعكم. التبديل باليد بدون فني.' },
+  { n: 'بوابة الضحكات', p: [9.5, 1.75, 3.6], m: [12, 1.75, 3.6], t: [4.6, 1.65, -.3], d: 'المدخل الثالث يفتح مباشرة على جدار «ضحكات من قلب مكة»، وجنبه سليم وجميلة يلعبون مع الأطفال بالعجلة.', k: 'من هنا يدخل اللي لعب بالعجلة ويكمل الجولة.' },
+  { n: 'أبطال الحكاية', p: [1.45, 1.5, 1.0], m: [1.25, 1.5, .3], t: [2.98, 1.5, 3.1], tm: [3.5, 1.15, 2.85], d: 'ألواح دوّارة على قاعدة خشب وحدة. الوجه فيه الشخصية، والظهر فيه حكايتها وسؤال للطفل. المس أي لوح يلف.', k: 'لفّ شخصية:', who: 1 },
+  { n: 'المجلات والهدايا', p: [-1.52, 1.5, .8], m: [-1.2, 1.5, .1], t: [-3.3, 1.3, 3.05], d: 'كل شي ينأخذ من مكان واحد: العدد الأول والعدد الثاني من المجلة، وتحتهم هدايا سليم وجميلة، والكاونتر بارتفاعين للتسليم.', k: 'باركود الحكاية والأنشودة والقناة على الجدار.' },
+  { n: 'المجسم', p: [-.35, 1.72, 2.75], m: [0, 2.2, 2.85], t: [0, .72, .52], d: 'مكة في الوسط: الكعبة المشرفة والحرم وأبراج الساعة، وسليم وجميلة في أرجائها بزيهم الرسمي، وفي المدرسة جميلة بزيها المدرسي.', k: 'قرّب على مكان:', model: 1 },
   { n: 'من فوق', orbit: 1, t: [0, .1, .2], az: -.55, el: .82, r: 15, d: 'البوث كامل من فوق. حرّك إصبعك للدوران، وقرّب بإصبعين.', k: 'السقف مفتوح، فيشتغل داخل المولات وخارجها.' },
   { n: 'عجلة الحظ', p: [8.7, 1.55, 1.0], m: [10.7, 1.65, .7], t: [5.6, .98, -1.45], d: 'سليم يدوّر العجلة وجميلة تشجّع، والأطفال حولهم ينطون ويتحمسون. كل خانة هدف من أهداف الحملة، عليه سؤال وهدية.', k: 'العجلة قطرها 1.44 م وتنفك لحالها.', spin: 1 }
 ];
@@ -26,7 +27,7 @@ const ORD = [0, 12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
 const SK = [['كريمي', '#F3EFE4'], ['أبيض', '#FDFDFB'], ['رملي', '#E2D3B8'], ['خزامي', '#D8D0EA']];
 
 // a device without 3D graphics gets the still picture and a way to the plan, not an endless loader
-function no3D() { const l = $('load'); if (!l) return; l.style.background = 'url(img/hero.jpg) center / cover'; l.style.placeContent = 'end center'; l.style.padding = '0 16px 32px'; l.innerHTML = '<span style="max-width:34ch;margin:auto;background:#fffdf6;border-radius:20px;padding:12px 20px;box-shadow:0 6px 24px #2a235040">هذا الجهاز ما يشغّل العرض ثلاثي الأبعاد. صور البوث والمخطط كاملة تحت.</span><button class="b" style="margin:auto">شوف الصور</button>'; l.querySelector('button').onclick = () => $('gal').scrollIntoView({ behavior: 'smooth' }); $('joy').style.display = 'none'; $('top').style.zIndex = 2; $('tour').style.display = $('bex').style.display = 'none'; }
+function no3D() { const l = $('load'); if (!l) return; l.style.background = 'url(img/hero.webp) center / cover'; l.style.placeContent = 'end center'; l.style.padding = '0 16px 32px'; l.innerHTML = '<span style="max-width:34ch;margin:auto;background:#fffdf6;border-radius:20px;padding:12px 20px;box-shadow:0 6px 24px #2a235040">هذا الجهاز ما يشغّل العرض ثلاثي الأبعاد. صور البوث والمخطط كاملة تحت.</span><button class="b" style="margin:auto">شوف الصور</button>'; l.querySelector('button').onclick = () => $('gal').scrollIntoView({ behavior: 'smooth' }); $('joy').style.display = 'none'; $('top').style.zIndex = 2; $('tour').style.display = $('bex').style.display = 'none'; }
 let R; try { R = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' }); } catch (e) { no3D(); throw e; }
 R.toneMapping = THREE.NeutralToneMapping; R.toneMappingExposure = 1;
 const scene = new THREE.Scene(); scene.background = new THREE.Color('#E9E4F4');
@@ -65,20 +66,22 @@ function go(i) {
   if (exT > 0) { exT = 0; $('exr').value = 0; exUI(false); }
   const p = new THREE.Vector3(...(narrow() && s.m || s.p)), [y, pi] = look(p, new THREE.Vector3(...(narrow() && s.tm || s.t))); flyTo(p, y, pi);
 }
+const WHO = ['سليم', 'جميلة', 'روبو', 'الأم', 'الأب', 'صالح', 'فوضان', 'سوسه'], who = [];
+function turn(i) { const w = who[i]; if (!w) return; w.to += Math.PI; if (still) w.a = w.to; dirty = 3; } // half a turn: front to story, story to front
 function card(s) {
   let x = '';
   if (s.sw) x = SK.map(([n, c]) => `<button data-c="${c}"><i style="width:18px;height:18px;border-radius:50%;background:${c};margin-inline-end:7px;box-shadow:0 0 0 1px #2a235055"></i>${n}</button>`).join('');
   if (s.eps) x = s.eps.map(([v, n]) => `<a href="${YT}${v}" target="_blank" rel="noopener">${n}</a>`).join('');
-  if (s.nums) x = '<button data-a="nums">عدّل الأرقام</button>'; if (s.model) x = VEN.map(([n], i) => `<button data-v="${i}">${n}</button>`).join('') + '<button data-a="places" style="background:#5D50A2;color:#fff">عدّل الأعداد</button>'; if (s.spin) x = '<button data-a="spin" style="background:#5D50A2;color:#fff">دوّر العجلة</button>';
-  $('card').innerHTML = `<h3>${s.n}</h3><p>${s.d}</p><p class="mk">${s.k}</p>${x ? `<div class="x">${x}</div>` : ''}`;
+  if (s.who) x = WHO.map((n, i) => `<button data-w="${i}">${n}</button>`).join('') + '<button data-w="all" style="background:#5D50A2;color:#fff">لفّ الكل</button>'; if (s.nums) x = '<button data-a="nums">عدّل الأرقام</button>'; if (s.model) x = VEN.map(([n], i) => `<button data-v="${i}">${n}</button>`).join('') + '<button data-a="places" style="background:#5D50A2;color:#fff">عدّل الأعداد</button>'; if (s.spin) x = '<button data-a="spin" style="background:#5D50A2;color:#fff">دوّر العجلة</button>';
+  $('card').innerHTML = `<div class="hd"><h3>${s.n}</h3><span><button data-n="-1" aria-label="المحطة السابقة">›</button><button data-n="1" aria-label="المحطة التالية">‹</button></span></div><p>${s.d}</p><p class="mk">${s.k}</p>${x ? `<div class="x">${x}</div>` : ''}`;
 }
 // close look at each place on the model: [label, x, z of the place]
-const VEN = [['المدرسة', -.83, .52, 'يوزعون المجلات على الطلاب في ساحة المدرسة.'], ['الحديقة', 0, .62, 'يزرعون شتلة مع جوجو، وحولهم الألعاب والنخيل.'], ['المستشفى', -.46, .12, 'يسلّمون الهدايا عند المدخل، وجنبهم موقف الإسعاف.'], ['المول', .46, .12, 'عند الواجهة الزجاجية وأروقة السوق.'], ['الجمعية', .85, .52, 'قدام مبنى بالرواشين المكية.'], ['الفعالية', 0, 1.14, 'على مسرح الفعالية، وقدامهم الممشى والأكشاك.']];
+const VEN = [['مكة المكرمة', 0, .64, 'الكعبة المشرفة والحرم وأبراج الساعة في قلب المجسم، على منصة أعلى من كل اللي حولها وبدون مجسمات شخصيات عندها.'], ['المدرسة', -.83, .52, 'يوزعون المجلات في ساحة المدرسة، وجميلة بزيها المدرسي.'], ['الحديقة', -.6, 1.06, 'يزرعون شتلة مع ضيفتهم جوجو، وحولهم الألعاب والنخيل.'], ['المستشفى', -.46, .12, 'يسلّمون الهدايا عند المدخل، وجنبهم موقف الإسعاف.'], ['المول', .46, .12, 'عند الواجهة الزجاجية وأروقة السوق.'], ['الجمعية', .85, .52, 'قدام مبنى بالرواشين المكية.'], ['الفعالية', 0, 1.14, 'على مسرح الفعالية، وقدامهم الممشى والأكشاك.']];
 function near(i) {
-  const [n, x, z, d] = VEN[i], m = narrow(), q = m ? 1.45 : 1.05, sx = m ? 0 : .13, p = new THREE.Vector3(x * .92 + sx, .72 + .36 * q, z + .62 * q), [y, a] = look(p, new THREE.Vector3(x + sx, m ? .5 : .66, z)); fovK = .9; setFov(); flyTo(p, y, a, 1300);
+  let y, a; const [n, x, z, d] = VEN[i], m = narrow(), q = m ? 1.45 : 1.05, sx = m ? 0 : .13, p = new THREE.Vector3(x * .92 + sx, .72 + .36 * q, z + .62 * q); [y, a] = look(p, new THREE.Vector3(x + sx, m ? .5 : .66, z)); if (!i) { p.set(m ? 0 : -.34, m ? 1.6 : 1.36, m ? 2.05 : 1.78); [y, a] = look(p, new THREE.Vector3(m ? 0 : .1, m ? .72 : .84, .5)); } fovK = .9; setFov(); flyTo(p, y, a, 1300);
   $('card').querySelector('h3').textContent = n; const t = $('card').querySelectorAll('p'); t[0].textContent = d; if (t[1]) t[1].remove(); $('card').querySelectorAll('[data-v]').forEach((b, k) => { b.style.background = k === i ? '#F5D98A' : ''; });
 }
-$('card').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.v) return near(+b.dataset.v); if (b.dataset.c && skin) { skin.color.set(b.dataset.c); dirty = 3; } if (b.dataset.a === 'nums') openNums(0); if (b.dataset.a === 'places') openNums(1); if (b.dataset.a === 'crank') crank(); if (b.dataset.a === 'spin') spin(); };
+$('card').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.n) { tour(false); return go(ORD[(ORD.indexOf(cur) + +b.dataset.n + ORD.length) % ORD.length]); } if (b.dataset.v) return near(+b.dataset.v); if (b.dataset.w) return b.dataset.w === 'all' ? who.forEach((_, i) => setTimeout(turn, i * 130, i)) : turn(+b.dataset.w); if (b.dataset.c && skin) { skin.color.set(b.dataset.c); dirty = 3; } if (b.dataset.a === 'nums') openNums(0); if (b.dataset.a === 'places') openNums(1); if (b.dataset.a === 'crank') crank(); if (b.dataset.a === 'spin') spin(); };
 $('chips').innerHTML = ORD.map(i => `<button data-i="${i}">${S[i].n}</button>`).join('');
 $('chips').onclick = e => { const b = e.target.closest('button'); if (b) { tour(false); go(+b.dataset.i); } };
 
@@ -94,7 +97,7 @@ function free(x, z) {
   if ((x / 1.45) ** 2 + ((z - .6) / 1.15) ** 2 < 1) return false;                                         // model
   const q = Math.hypot(x, z + 4.12); if (q > 2.18 && q < 3.02 && ax > .1 && ax < 1.8 && z < 0) return false; // benches
   if (z > 2.7 && z < 3.4 && ax > 2.1 && ax < 4.4) return false; if (Math.hypot(x + 4.35, z - 3.35) < 1.85 && z < 3.4 && x > -4.4) return false; // shelves, counter
-  for (const [a, b, r] of [[-3.46, -2.52, .92], [-3.95, -1.12, .4], [4, -2.3, .42], [3.02, -3.04, .42], [1.98, 2.86, .42], [-5.25, 2.12, .4], [5.3, -2.74, .42], [5.32, -.55, .42], [6.3, -0.95, .3], [6.85, -1.42, .3], [6.72, -2.12, .3], [6.35, -2.86, .3], [5.72, -3.42, .3], [4.3, 3.95, .55], [-4.3, 3.95, .55], [-5, -2.8, .45], [5.05, 2.35, .5]]) if (Math.hypot(x - a, z - b) < r) return false;
+  for (const [a, b, r] of [[-3.46, -2.52, .92], [-3.95, -1.3, .4], [5.3, -2.74, .42], [5.32, -.55, .42], [6.3, -0.95, .3], [6.85, -1.42, .3], [6.72, -2.12, .3], [6.35, -2.86, .3], [5.72, -3.42, .3], [4.3, 3.95, .55], [-4.3, 3.95, .55], [-5, -2.8, .45], [5.05, 2.35, .5]]) if (Math.hypot(x - a, z - b) < r) return false;
   return true;
 }
 function step(dx, dz) { if (free(pos.x + dx, pos.z + dz)) { pos.x += dx; pos.z += dz; } else if (free(pos.x + dx, pos.z)) pos.x += dx; else if (free(pos.x, pos.z + dz)) pos.z += dz; else if (!free(pos.x, pos.z) && Math.hypot(pos.x + dx, pos.z + dz - .6) >= Math.hypot(pos.x, pos.z - .6)) { pos.x += dx; pos.z += dz; } }
@@ -124,7 +127,7 @@ const ray = new THREE.Raycaster();
 function tap(e) {
   if (!root) return; const r = cv.getBoundingClientRect(); cam.updateMatrixWorld(); ray.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2), cam);
   const h = ray.intersectObject(root, true).find(x => !x.object.material.name.startsWith('acrylic')); if (!h) return; let o = h.object; while (o.parent && o.parent !== root) o = o.parent; const n = o.name;
-  if (n.startsWith('bus')) return crank(); if (n === 'wheel' || n === 'chars') return spin(); if (n === 'screen') return nextEp();
+  if (n.startsWith('bus')) return crank(); if (n === 'wheel' || n === 'chars') return spin(); if (n === 'screen') return nextEp(); if (n.startsWith('who_') && n !== 'who_base') return turn(+n.slice(4));
   if ((n === 'floor' || n === 'ground' || n === 'entry' || n === 'stage') && mode === 'walk' && free(h.point.x, h.point.z)) { tour(false); const p = h.point.clone(); p.y = 1.55; flyTo(p, yaw, pitch * .4, 1100); }
 }
 
@@ -144,7 +147,7 @@ const b64 = (s, T) => { const a = atob(s), u = new Uint8Array(a.length); for (le
 async function setupCrew() {
   const { default: D } = await import('./model/chars.js'), g = new THREE.Group(); g.name = 'chars';
   await Promise.all(CREW.map(async (c, k) => {
-    const d = D[c.n], t = await tx(`tex/ch_${c.n}.jpg`); t.anisotropy = 8; const G = new THREE.BufferGeometry();
+    const d = D[c.n], t = await tx(`tex/ch_${c.n}.webp`); t.anisotropy = 8; const G = new THREE.BufferGeometry();
     G.setAttribute('position', new THREE.BufferAttribute(b64(d.p, Int16Array), 3, true)); G.setAttribute('normal', new THREE.BufferAttribute(b64(d.n, Int8Array), 3, true)); G.setAttribute('uv', new THREE.BufferAttribute(b64(d.u, Uint16Array), 2, true)); G.setAttribute('skinIndex', new THREE.BufferAttribute(b64(d.si, Uint8Array), 4)); G.setAttribute('skinWeight', new THREE.BufferAttribute(b64(d.sw, Uint8Array), 4, true)); G.setIndex(new THREE.BufferAttribute(b64(d.i, Uint16Array), 1));
     const m = new THREE.SkinnedMesh(G, new THREE.MeshStandardMaterial({ map: t, roughness: .78, envMapIntensity: .9 })), B = d.b.map((p, i) => { const b = new THREE.Bone(), q = i ? d.b[PAR[i]] : [0, 0, 0]; b.position.set(p[0] - q[0], p[1] - q[1], p[2] - q[2]); return b; });
     B.forEach((b, i) => { if (i) B[PAR[i]].add(b); }); m.add(B[0]); m.updateMatrixWorld(true); m.bind(new THREE.Skeleton(B)); m.frustumCulled = false; m.position.set(c.x, .004, c.z); m.rotation.y = c.r * RD; m.scale.setScalar(c.h); g.add(m); crew.push({ ...c, m, B, k, f: k * 1.7, up: 0 });
@@ -176,20 +179,18 @@ function nextEp() { ep++; for (const k in scr) if (eps[k]) scr[k].emissiveMap = 
 setInterval(() => { if (!document.hidden && scrollY < H) nextEp(); }, 6000);
 
 // ---------- changeable numbers
-let nums = NUMS.map(x => ({ ...x })), ntitle = 'أرقام نفتخر فيها', nT = null, tT = null; const balls = [];
+let nums = NUMS.map(x => ({ ...x })), ntitle = 'أرقام نفتخر فيها', nT = null;
 const clean = (a, t) => { nums = NUMS.map((d, i) => ({ v: String(a?.[i]?.v ?? d.v).replace(/[^0-9]/g, '').slice(0, 6), t: String(a?.[i]?.t ?? d.t).slice(0, 40) })); ntitle = String(t || 'أرقام نفتخر فيها').slice(0, 40); };
 function paintNums() {
-  if (!nT) return; drawNumbers(nT.image, nums, ntitle); nT.needsUpdate = true; drawTube(tT.image, nums); tT.needsUpdate = true;
-  const M = new THREE.Matrix4(); balls.forEach((b, i) => { const n = +nums[i].v || 0; b.count = Math.min(77, n ? Math.max(1, Math.round(n / ballValue(n))) : 0); for (let q = 0; q < b.count; q++) { const l = Math.floor(q / 7), k = q % 7, a = k * Math.PI / 3 + l * .5, R0 = k === 6 ? 0 : .105; M.setPosition(b.userData.x + R0 * Math.cos(a), .485 + l * .088 + (k === 6 ? .03 : 0), b.userData.z - R0 * Math.sin(a)); b.setMatrixAt(q, M); } b.instanceMatrix.needsUpdate = true; }); dirty = 3;
+  if (!nT) return; drawNumbers(nT.image, nums, ntitle); nT.needsUpdate = true; 
+  dirty = 3;
 }
 async function setupNums() {
   await Promise.race([document.fonts.load('800 80px "Baloo Bhaijaan 2"', 'أ1'), new Promise(r => setTimeout(r, 4000))]).catch(() => { });
   const mk = () => { const t = new THREE.CanvasTexture(document.createElement('canvas')); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
-  nT = mk(); tT = mk(); drawNumbers(nT.image, nums, ntitle); drawTube(tT.image, nums);
-  const old = []; root.traverse(o => { if (!o.isMesh) return; const n = o.material.name; if (n === 'i_w_num') { o.material.map = nT; o.material.needsUpdate = true; } if (n === 'i_tube') { o.material.map = tT; o.material.needsUpdate = true; } let q = o; while (q.parent && q.parent !== root) q = q.parent; if (q.name === 'tubes' && (n === 'purple' || n === 'coral')) old.push(o); });
-  const tubes = root.children.find(c => c.name === 'tubes'), geo = new THREE.SphereGeometry(.05, 16, 12);
-  [[4, 2.3, '#5D50A2'], [3.02, 3.04, '#E76F51']].forEach(([bx, by, c]) => { const b = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ color: c, roughness: .5, envMapIntensity: .8 }), 77); b.userData = { x: bx, z: -by }; b.frustumCulled = false; tubes.add(b); balls.push(b); });
-  old.forEach(o => o.parent.remove(o)); paintNums();
+  nT = mk(); drawNumbers(nT.image, nums, ntitle);
+  root.traverse(o => { if (o.isMesh && o.material.name === 'i_w_num') { o.material.map = nT; o.material.needsUpdate = true; } });
+  paintNums();
 }
 // scale model: six places, name plate + number of visits
 let places = PLACES.map(x => ({ ...x })), pT = null;
@@ -225,8 +226,8 @@ const TL = new THREE.TextureLoader(), tx = (u, srgb = true) => TL.loadAsync(u).t
 async function main() {
   size(); addEventListener('resize', size); card(S[0]);
   const gl = new GLTFLoader(), bar = p => { $('lb').style.width = p * 100 + '%'; };
-  const load = import('./model/booth-geometry.js').then(m => { bar(.6); const s = atob(m.default), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return gl.parseAsync(u.buffer, ''); });
-  bar(.12); const [g, A, B, C, D, E] = await Promise.all([load, tx('model/lmA.jpg'), tx('model/lmB.jpg'), tx('model/lmC.jpg'), tx('model/lmD.jpg'), tx('model/lmE.jpg')]);
+  gl.setMeshoptDecoder(MeshoptDecoder); const load = gl.loadAsync('model/booth.glb', e => bar(.12 + .5 * Math.min(1, e.loaded / 2.9e6)));
+  bar(.12); const [g, A, B, C, D, E] = await Promise.all([load, tx('model/lmA.webp'), tx('model/lmB.webp'), tx('model/lmC.webp'), tx('model/lmD.webp'), tx('model/lmE.webp')]);
   root = g.scene; const LM = { A, B, C, D, E }; for (const k in LM) LM[k].channel = 1; const cache = {}, an = R.capabilities.getMaxAnisotropy();
   root.traverse(o => {
     if (!o.isMesh) return; let q = o; while (q.parent && q.parent !== root) q = q.parent; const lm = q.userData.lm || '', key = o.material.uuid + lm + (q.name === 'memories');
@@ -238,22 +239,24 @@ async function main() {
       if (lm && !glow && !cord && m.name !== 'i_amanah' && m.name !== 'i_diobox' && !m.name.startsWith('acrylic')) { m.lightMap = LM[lm]; m.lightMapIntensity = Math.PI * LMSCALE; m.envMapIntensity = 1; m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_maps>', THREE.ShaderChunk.lights_fragment_maps.replace(/iblIrradiance \+= getIBLIrradiance\( geometryNormal \);/, '')); }; }
       if (m.name.startsWith('acrylic')) { m.depthWrite = false; m.opacity = m.name === 'acrylic' ? .16 : .06; m.roughness = .05; }
       if (m.name === 'ground') { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'), g = x.createRadialGradient(128, 128, 78, 128, 128, 127); g.addColorStop(0, '#fff'); g.addColorStop(1, '#000'); x.fillStyle = g; x.fillRect(0, 0, 256, 256); m.alphaMap = new THREE.CanvasTexture(c); m.transparent = true; m.depthWrite = false; o.renderOrder = -1; }
-      if (m.name === 'skin') skin = m; if (m.name.startsWith('e_screen_')) { const k = m.name.at(-1); scr[k] = m; eps[k] = [m.emissiveMap]; Promise.all(['l0', 'c1', 'l1', 'c2', 'r0'].map(i => tx(`model/s_${i}.jpg`))).then(a => { a.forEach((t, i) => { t.anisotropy = 8; setTimeout(() => R.initTexture(t), 400 * i); }); eps[k].push(...a); }).catch(() => { }); }
+      if (m.name === 'skin') skin = m; if (m.name.startsWith('e_screen_')) { const k = m.name.at(-1); scr[k] = m; eps[k] = [m.emissiveMap]; Promise.all(['w1', 'w2', 'w3', 'w4'].map(i => tx(`model/s_${i}.webp`))).then(a => { a.forEach((t, i) => { t.anisotropy = 8; setTimeout(() => R.initTexture(t), 400 * i); }); eps[k].push(...a); }).catch(() => { }); }
       if (glow) m.emissiveIntensity = Math.min(m.emissiveIntensity, 2.2);
     }
     o.material = cache[key];
   });
   for (const c of root.children) {
     c.userData.o = c.position.clone(); const n = c.name; let v = [0, 0, 0];
-const X = { portal: [0, 0, 3.2], gate_mem: [3.4, 0, 0], gate_juju: [-3.4, 0, 0], gate_juju_logos: [-4, 0, 0], lightbox_J: [-4, 0, 0], logo: [0, 1.6, 3.9], roof: [0, 2.4, 0], lightbox_R: [0, 0, 3.6], lightbox_L: [0, 0, 3.6], wheel: [4, 0, 0], back_logo: [0, 0, -3.8], memories: [1.5, 0, 0], juju: [-.7, 0, -.7], garden: [-1, 0, -1], tubes: [.8, 0, -.8], acrylic: [.8, 0, -.8], products: [0, 0, 1.3], schools: [1.1, 0, 1.1], counter: [-.8, 0, .8], screen_wall: [0, 0, -1.4], screen: [0, 0, -1.15], cut_juju_read: [.3, 0, 1], cut_salim_out: [.6, 0, 3.6], cut_jameela_out: [-.6, 0, 3.6], cut_juju_out: [-3.4, 0, .6], plants: [0, -5, 0] };
-    if (n.startsWith('wall_')) v = [c.userData.nx * 2.4, 0, -c.userData.ny * 2.4]; else v = X[n] || v;
+const X = { portal: [0, 0, 3.2], gate_mem: [3.4, 0, 0], gate_juju: [-3.4, 0, 0], gate_juju_logos: [-4, 0, 0], lightbox_J: [-4, 0, 0], logo: [0, 1.6, 3.9], roof: [0, 2.4, 0], lightbox_R: [0, 0, 3.6], lightbox_L: [0, 0, 3.6], wheel: [4, 0, 0], back_logo: [0, 0, -3.8], memories: [1.5, 0, 0], juju: [-.2, 0, -.2], garden: [-.75, 0, -.75], products: [0, 0, 1.3], who_base: [.9, 0, .9], counter: [-.8, 0, .8], screen_wall: [0, 0, -1.4], screen: [0, 0, -1.15], cut_salim_out: [.6, 0, 3.6], cut_jameela_out: [-.6, 0, 3.6], plants: [0, -5, 0] };
+    if (n.startsWith('wall_')) v = [c.userData.nx * 2.4, 0, -c.userData.ny * 2.4]; else v = X[n] || (n.startsWith('who_') ? [.9, .9, .9] : v);
     c.userData.v = new THREE.Vector3(...v);
-    if (n === 'bus1' || n === 'bus2') bus.push(c);  if (n === 'crank') cr = c;
+    if (n === 'bus1' || n === 'bus2') bus.push(c);  if (n === 'crank') cr = c; if (/^who_\d$/.test(n)) who[+n.slice(4)] = { o: c, a: 0, to: 0 };
     if (n === 'wheel') { wheel = new THREE.Group(); wheel.name = 'wheel'; }
   }
   // the disc turns; pointer and rim stay
   const wo = root.children.find(c => c.name === 'wheel'); wo.traverse(o => { if (o.isMesh && o.material.name === 'i_wheel') wheel = o; }); if (wheel.isMesh) { wheel.geometry = wheel.geometry.clone(); wheel.geometry.translate(0, -1.45, 1.6); wheel.position.y += 1.45; wheel.position.z -= 1.6; }
-  scene.add(root); await setupNums(); setupPlaces(); bar(1);
+  scene.add(root); root.updateMatrixWorld(true);
+  for (const w of who) if (w) { const b = new THREE.Box3().setFromObject(w.o), c = b.getCenter(new THREE.Vector3()), g = new THREE.Group(); g.position.set(c.x - w.o.position.x, 0, c.z - w.o.position.z); w.o.add(g); [...w.o.children].forEach(k => { if (k !== g) g.attach(k); }); w.g = g; }
+  await setupNums(); setupPlaces(); bar(1);
   go(0); fly && (fly.T *= 1.5); R.compile(scene, cam); $('load').remove(); requestAnimationFrame(loop);
   setupCrew().catch(e => console.warn(e));
 }
@@ -276,6 +279,7 @@ function loop(t) {
   for (const c of root.children) { const u = c.userData; if (u.v && (u.v.x || u.v.y || u.v.z) && u.e !== ex) { c.position.copy(u.o).addScaledVector(u.v, ex); } u.e = ex; }
   apply(); cam.updateMatrixWorld(); fr.setFromProjectionMatrix(pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const seen = (x, y, z, r) => { ball.center.set(x, y, z); ball.radius = r; return fr.intersectsSphere(ball); };
   busV += (.35 - busV) * dt * .5; if (bus.length && (!still || busV > .4) && seen(0, .7, .6, 1)) { busA -= busV * dt; bus.forEach((b, i) => { const a = busA + i * 2.9, x = .57 * Math.cos(a), z = .6 + .345 * Math.sin(a); b.position.set(x, .6216, z); b.rotation.set(0, Math.atan2(.345 * Math.cos(a), .57 * Math.sin(a)), 0); }); crA -= busV * dt * 2.2; if (cr) cr.rotation.z = crA; dirty = 2; }
+  for (const w of who) if (w && w.g && Math.abs(w.to - w.a) > .001) { w.a += (w.to - w.a) * (1 - Math.exp(-dt * 5)); if (w.to - w.a < .004) w.a = w.to; w.g.rotation.y = w.a; dirty = 2; }
   let near_ = 0; for (const c of crew) near_ += c.m.visible = ex > .001 || seen(c.x, c.h * .55, c.z, c.h * .85); // only pose and draw who is in view
   if (near_ && !still) { animCrew(performance.now() / 1000); dirty = 2; }
   if (spinV > .02) { spinV *= Math.exp(-dt * .75); wheel.rotation.x += spinV * dt; dirty = 2; }
